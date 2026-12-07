@@ -139,6 +139,7 @@ A fully interactive, zero-dependency browser version with Tailwind CSS, Chart.js
 
 ```
 C:\Users\USER\.gemini\antigravity\scratch\coding-wallah\index.html
+https://codingwallahh.netlify.app/
 ```
 
 Simply double-click or open `index.html` in your web browser to experience the entire responsive platform!
