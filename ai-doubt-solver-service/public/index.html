@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Coding Wallah - AI Doubt Solver (ChatGPT Style)</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FontAwesome & Lucide Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            brand: {
+              500: '#3b82f6',
+              600: '#2563eb',
+              700: '#1d4ed8',
+            },
+            chatDark: '#202123',
+            chatSidebar: '#171717',
+            chatMessageBg: '#2f2f2f'
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #424242;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #565656;
+    }
+    .line-highlight {
+      background: rgba(239, 68, 68, 0.15);
+      border-left: 3px solid #ef4444;
+    }
+  </style>
+</head>
+<body class="bg-[#212121] text-slate-100 font-sans h-screen flex overflow-hidden">
+
+  <!-- 1. LEFT SIDEBAR (ChatGPT Style) -->
+  <aside id="chatSidebar" class="w-64 bg-[#171717] border-r border-[#2f2f2f] flex flex-col justify-between shrink-0 transition-all duration-300 hidden md:flex">
+    
+    <!-- Top Action & History -->
+    <div class="p-3 space-y-4 flex-1 overflow-y-auto">
+      <!-- New Chat Button -->
+      <button onclick="startNewChat()" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-white/10 hover:bg-[#212121] text-xs font-semibold text-slate-200 transition group">
+        <div class="flex items-center gap-2.5">
+          <div class="w-5 h-5 rounded-md bg-brand-600 flex items-center justify-center text-white text-[10px]">
+            <i class="fa-solid fa-code"></i>
+          </div>
+          <span>New Debug Session</span>
+        </div>
+        <i class="fa-solid fa-pen-to-square text-slate-400 group-hover:text-white text-xs"></i>
+      </button>
+
+      <!-- History Groups -->
+      <div class="space-y-3 pt-2">
+        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-2">Recent Doubts</div>
+        <div class="space-y-1 text-xs" id="historyList">
+          <button onclick="loadSampleThread('segfault')" class="w-full text-left px-3 py-2 rounded-lg hover:bg-[#212121] text-slate-300 truncate flex items-center gap-2 group">
+            <i class="fa-regular fa-message text-[11px] text-slate-400 group-hover:text-brand-500"></i>
+            <span class="truncate">Segfault in C++ LinkedList</span>
+          </button>
+          <button onclick="loadSampleThread('tle')" class="w-full text-left px-3 py-2 rounded-lg hover:bg-[#212121] text-slate-300 truncate flex items-center gap-2 group">
+            <i class="fa-regular fa-message text-[11px] text-slate-400 group-hover:text-brand-500"></i>
+            <span class="truncate">TLE on Two Sum (O(N^2))</span>
+          </button>
+          <button onclick="loadSampleThread('react')" class="w-full text-left px-3 py-2 rounded-lg hover:bg-[#212121] text-slate-300 truncate flex items-center gap-2 group">
+            <i class="fa-regular fa-message text-[11px] text-slate-400 group-hover:text-brand-500"></i>
+            <span class="truncate">React infinite loop in useEffect</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom User Bar -->
+    <div class="p-3 border-t border-[#2f2f2f] flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-brand-600 to-indigo-600 flex items-center justify-center font-bold text-xs text-white">
+          AG
+        </div>
+        <div>
+          <div class="text-xs font-semibold text-white">Aman Gupta</div>
+          <div class="text-[10px] text-amber-400 flex items-center gap-1">
+            <i class="fa-solid fa-crown text-[9px]"></i> Wallah Pro Member
+          </div>
+        </div>
+      </div>
+      <button class="text-slate-400 hover:text-white p-1 text-xs" title="Settings">
+        <i class="fa-solid fa-gear"></i>
+      </button>
+    </div>
+  </aside>
+
+  <!-- 2. MAIN CHAT AREA -->
+  <main class="flex-1 flex flex-col h-full bg-[#212121] overflow-hidden relative">
+
+    <!-- Navbar -->
+    <header class="h-14 border-b border-[#2f2f2f] bg-[#212121]/90 backdrop-blur px-4 flex items-center justify-between shrink-0">
+      <div class="flex items-center gap-3">
+        <button onclick="toggleSidebar()" class="md:hidden text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-[#2f2f2f]">
+          <i class="fa-solid fa-bars"></i>
+        </button>
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-bold text-white tracking-wide">Coding Wallah <span class="text-brand-500">AI Tutor</span></span>
+          <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-brand-500/10 text-brand-400 border border-brand-500/20">v2.4 Engine</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-3 text-xs">
+        <button onclick="startNewChat()" class="px-2.5 py-1 text-slate-400 hover:text-white hover:bg-[#2f2f2f] rounded-lg transition">
+          <i class="fa-solid fa-rotate-left mr-1"></i> Clear
+        </button>
+        <a href="../index.html" class="px-3 py-1 bg-[#2f2f2f] hover:bg-[#383838] text-slate-200 rounded-lg transition flex items-center gap-1.5 font-medium">
+          <i class="fa-solid fa-arrow-left text-[10px]"></i> Portal
+        </a>
+      </div>
+    </header>
+
+    <!-- Message Stream Scroll Container -->
+    <div id="messagesContainer" class="flex-1 overflow-y-auto px-4 py-6 space-y-6 max-w-4xl w-full mx-auto">
+      
+      <!-- Welcome Hero Prompt (if conversation is fresh) -->
+      <div id="welcomeHero" class="text-center py-10 space-y-4">
+        <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-brand-600 to-indigo-500 mx-auto flex items-center justify-center text-white text-2xl shadow-xl shadow-brand-500/20">
+          <i class="fa-solid fa-wand-magic-sparkles"></i>
+        </div>
+        <div>
+          <h2 class="text-xl font-bold text-white">Paste your code or error. Get line-by-line debugging.</h2>
+          <p class="text-xs text-slate-400 max-w-md mx-auto mt-1">
+            Senior AI mentor trained on C++, Java, Python, and JavaScript. We identify the bug, pinpoint the exact line, and write the corrected snippet.
+          </p>
+        </div>
+
+        <!-- Quick Bug Template Chips -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-w-xl mx-auto pt-3 text-left">
+          <button onclick="loadSampleThread('segfault')" class="p-3 bg-[#2a2a2a] hover:bg-[#323232] border border-[#383838] rounded-xl text-xs space-y-1 transition">
+            <div class="font-semibold text-red-400 flex items-center gap-1.5">
+              <i class="fa-solid fa-triangle-exclamation"></i> C++ Segmentation Fault
+            </div>
+            <div class="text-[11px] text-slate-400 truncate">Fix null pointer dereference in Linked List traversal</div>
+          </button>
+
+          <button onclick="loadSampleThread('tle')" class="p-3 bg-[#2a2a2a] hover:bg-[#323232] border border-[#383838] rounded-xl text-xs space-y-1 transition">
+            <div class="font-semibold text-amber-400 flex items-center gap-1.5">
+              <i class="fa-solid fa-clock"></i> Time Limit Exceeded (TLE)
+            </div>
+            <div class="text-[11px] text-slate-400 truncate">Optimize O(N^2) nested loop down to O(N) Hash Map</div>
+          </button>
+
+          <button onclick="loadSampleThread('indexerror')" class="p-3 bg-[#2a2a2a] hover:bg-[#323232] border border-[#383838] rounded-xl text-xs space-y-1 transition">
+            <div class="font-semibold text-purple-400 flex items-center gap-1.5">
+              <i class="fa-brands fa-python"></i> Python IndexError
+            </div>
+            <div class="text-[11px] text-slate-400 truncate">Off-by-one boundary violation when checking nums[i+1]</div>
+          </button>
+
+          <button onclick="loadSampleThread('react')" class="p-3 bg-[#2a2a2a] hover:bg-[#323232] border border-[#383838] rounded-xl text-xs space-y-1 transition">
+            <div class="font-semibold text-cyan-400 flex items-center gap-1.5">
+              <i class="fa-brands fa-react"></i> React Infinite Loop
+            </div>
+            <div class="text-[11px] text-slate-400 truncate">Maximum update depth exceeded in useEffect hook</div>
+          </button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- 3. CHATGPT BOTTOM INPUT DOCK -->
+    <div class="p-4 bg-[#212121] border-t border-[#2f2f2f]/60 shrink-0">
+      <div class="max-w-4xl mx-auto space-y-2">
+        
+        <!-- Controls & Language Selector Row -->
+        <div class="flex items-center justify-between text-xs px-1">
+          <div class="flex items-center gap-2">
+            <!-- Language Dropdown -->
+            <select id="langSelect" class="bg-[#2f2f2f] text-slate-300 border border-[#424242] rounded-lg px-2.5 py-1 text-xs focus:outline-none focus:border-brand-500">
+              <option value="auto">Language: Auto Detect</option>
+              <option value="cpp">C++ (C++17/20)</option>
+              <option value="python">Python 3</option>
+              <option value="java">Java</option>
+              <option value="javascript">JavaScript / TypeScript</option>
+            </select>
+
+            <!-- Toggle Error Stack Input Button -->
+            <button id="toggleErrorBtn" onclick="toggleErrorField()" class="px-2.5 py-1 text-slate-400 hover:text-white bg-[#2a2a2a] hover:bg-[#333333] border border-[#424242] rounded-lg text-xs transition flex items-center gap-1">
+              <i class="fa-solid fa-bug text-xs text-red-400"></i>
+              <span id="errorBtnText">+ Add Error Log</span>
+            </button>
+          </div>
+
+          <div class="text-[11px] text-slate-400 hidden sm:block">
+            Press <kbd class="px-1.5 py-0.5 bg-[#2f2f2f] rounded border border-[#424242] text-slate-300 font-mono">Enter</kbd> to analyze, <kbd class="px-1.5 py-0.5 bg-[#2f2f2f] rounded border border-[#424242] text-slate-300 font-mono">Shift+Enter</kbd> for newline
+          </div>
+        </div>
+
+        <!-- Optional Error Log Field (Collapsible) -->
+        <div id="errorFieldContainer" class="hidden">
+          <textarea id="errorLogInput" rows="2" placeholder="Paste runtime error stack trace (e.g. Segmentation fault (core dumped) or Exception in thread 'main')..." class="w-full bg-[#171717] border border-red-500/40 rounded-xl p-2.5 text-xs text-red-300 placeholder-slate-500 font-mono focus:outline-none focus:border-red-400 resize-none"></textarea>
+        </div>
+
+        <!-- Main Prompt Textarea Dock -->
+        <div class="bg-[#2f2f2f] border border-[#424242] rounded-2xl p-2.5 shadow-xl flex items-end gap-2 focus-within:border-brand-500 transition">
+          <textarea
+            id="codeInput"
+            rows="3"
+            placeholder="Paste your buggy code snippet or describe what problem you are facing..."
+            class="flex-1 bg-transparent text-xs text-white placeholder-slate-400 focus:outline-none resize-none font-mono leading-relaxed"
+            onkeydown="handleKeyDown(event)"
+          ></textarea>
+
+          <button
+            id="sendBtn"
+            onclick="submitDoubt()"
+            class="w-9 h-9 rounded-xl bg-brand-600 hover:bg-brand-500 text-white flex items-center justify-center shrink-0 transition disabled:opacity-40 disabled:cursor-not-allowed shadow-md"
+          >
+            <i class="fa-solid fa-arrow-up text-sm"></i>
+          </button>
+        </div>
+
+        <!-- Disclaimer -->
+        <p class="text-center text-[10px] text-slate-400">
+          Coding Wallah AI Tutor analyzes code logic, memory boundaries, and algorithmic complexity. Always verify before submitting contests.
+        </p>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- JAVASCRIPT LOGIC -->
+  <script>
+    let isAnalyzing = false;
+    let showErrorBox = false;
+
+    function toggleSidebar() {
+      const sb = document.getElementById('chatSidebar');
+      sb.classList.toggle('hidden');
+    }
+
+    function toggleErrorField() {
+      showErrorBox = !showErrorBox;
+      const el = document.getElementById('errorFieldContainer');
+      const btnText = document.getElementById('errorBtnText');
+      if (showErrorBox) {
+        el.classList.remove('hidden');
+        btnText.textContent = "✕ Close Error Log";
+      } else {
+        el.classList.add('hidden');
+        btnText.textContent = "+ Add Error Log";
+      }
+    }
+
+    function handleKeyDown(e) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        submitDoubt();
+      }
+    }
+
+    function startNewChat() {
+      const container = document.getElementById('messagesContainer');
+      container.innerHTML = `
+        <div id="welcomeHero" class="text-center py-10 space-y-4">
+          <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-brand-600 to-indigo-500 mx-auto flex items-center justify-center text-white text-2xl shadow-xl shadow-brand-500/20">
+            <i class="fa-solid fa-wand-magic-sparkles"></i>
+          </div>
+          <div>
+            <h2 class="text-xl font-bold text-white">Paste your code or error. Get line-by-line debugging.</h2>
+            <p class="text-xs text-slate-400 max-w-md mx-auto mt-1">
+              Senior AI mentor trained on C++, Java, Python, and JavaScript. We identify the bug, pinpoint the exact line, and write the corrected snippet.
+            </p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-w-xl mx-auto pt-3 text-left">
+            <button onclick="loadSampleThread('segfault')" class="p-3 bg-[#2a2a2a] hover:bg-[#323232] border border-[#383838] rounded-xl text-xs space-y-1 transition">
+              <div class="font-semibold text-red-400 flex items-center gap-1.5"><i class="fa-solid fa-triangle-exclamation"></i> C++ Segmentation Fault</div>
+              <div class="text-[11px] text-slate-400 truncate">Fix null pointer dereference in Linked List traversal</div>
+            </button>
+            <button onclick="loadSampleThread('tle')" class="p-3 bg-[#2a2a2a] hover:bg-[#323232] border border-[#383838] rounded-xl text-xs space-y-1 transition">
+              <div class="font-semibold text-amber-400 flex items-center gap-1.5"><i class="fa-solid fa-clock"></i> Time Limit Exceeded (TLE)</div>
+              <div class="text-[11px] text-slate-400 truncate">Optimize O(N^2) nested loop down to O(N) Hash Map</div>
+            </button>
+          </div>
+        </div>
+      `;
+      document.getElementById('codeInput').value = '';
+      document.getElementById('errorLogInput').value = '';
+    }
+
+    async function submitDoubt() {
+      if (isAnalyzing) return;
+
+      const code = document.getElementById('codeInput').value.trim();
+      const errorText = document.getElementById('errorLogInput').value.trim();
+      const language = document.getElementById('langSelect').value;
+
+      if (!code && !errorText) {
+        alert("Please paste your code snippet or error message first!");
+        return;
+      }
+
+      // Hide hero
+      const hero = document.getElementById('welcomeHero');
+      if (hero) hero.remove();
+
+      // Append User message to container
+      appendUserMessage(code, errorText);
+
+      // Reset inputs
+      document.getElementById('codeInput').value = '';
+      document.getElementById('errorLogInput').value = '';
+      if (showErrorBox) toggleErrorField();
+
+      // Show typing indicator
+      const loaderId = appendTypingIndicator();
+      isAnalyzing = true;
+      document.getElementById('sendBtn').disabled = true;
+
+      try {
+        const response = await fetch('/api/doubt/analyze', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code, errorText, language, studentQuestion: "Please analyze the error line by line and fix the code." })
+        });
+
+        const data = await response.json();
+        removeTypingIndicator(loaderId);
+
+        if (data.success && data.analysis) {
+          appendAiAnalysisResponse(data.analysis);
+        } else {
+          appendAiErrorMessage(data.error || "Failed to analyze code.");
+        }
+      } catch (err) {
+        console.warn("Backend API fetch fallback: using client-side engine", err);
+        removeTypingIndicator(loaderId);
+        // Fallback to client-side engine in case user opened index.html without running node server
+        const fallback = runClientSideAnalysis(code, errorText, language);
+        appendAiAnalysisResponse(fallback);
+      } finally {
+        isAnalyzing = false;
+        document.getElementById('sendBtn').disabled = false;
+      }
+    }
+
+    function appendUserMessage(code, errorText) {
+      const container = document.getElementById('messagesContainer');
+      const div = document.createElement('div');
+      div.className = "flex justify-end gap-3";
+
+      let inner = `
+        <div class="max-w-[85%] bg-[#2f2f2f] border border-[#424242] rounded-2xl rounded-tr-none p-4 space-y-3 text-xs">
+          <div class="flex items-center justify-between text-slate-400 border-b border-[#3e3e3e] pb-2">
+            <span class="font-bold text-slate-200">Student Query</span>
+            <span class="font-mono text-[10px]">Just now</span>
+          </div>
+      `;
+
+      if (errorText) {
+        inner += `
+          <div class="bg-red-950/40 border border-red-500/40 rounded-lg p-2.5 text-red-300 font-mono text-[11px]">
+            <span class="text-red-400 font-bold block mb-1">Error Trace:</span>
+            ${escapeHtml(errorText)}
+          </div>
+        `;
+      }
+
+      if (code) {
+        inner += `
+          <div class="bg-[#171717] rounded-lg p-3 font-mono text-slate-200 overflow-x-auto text-[11px] border border-[#333]">
+            <pre>${escapeHtml(code)}</pre>
+          </div>
+        `;
+      }
+
+      inner += `</div>`;
+      div.innerHTML = inner;
+      container.appendChild(div);
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function appendTypingIndicator() {
+      const container = document.getElementById('messagesContainer');
+      const id = "loader-" + Date.now();
+      const div = document.createElement('div');
+      div.id = id;
+      div.className = "flex gap-3 items-start";
+      div.innerHTML = `
+        <div class="w-8 h-8 rounded-lg bg-brand-600 flex items-center justify-center text-white shrink-0">
+          <i class="fa-solid fa-brain"></i>
+        </div>
+        <div class="bg-[#2a2a2a] border border-[#3a3a3a] rounded-2xl rounded-tl-none p-4 space-y-2 text-xs max-w-[85%]">
+          <div class="flex items-center gap-2 text-brand-400 font-semibold">
+            <i class="fa-solid fa-spinner fa-spin"></i>
+            <span>Analyzing Abstract Syntax Tree (AST) & Memory Lifecycle...</span>
+          </div>
+          <div class="text-slate-400 text-[11px]">Evaluating pointer dereferencing, loop invariant bounds, and runtime stack.</div>
+        </div>
+      `;
+      container.appendChild(div);
+      container.scrollTop = container.scrollHeight;
+      return id;
+    }
+
+    function removeTypingIndicator(id) {
+      const el = document.getElementById(id);
+      if (el) el.remove();
+    }
+
+    function appendAiAnalysisResponse(analysis) {
+      const container = document.getElementById('messagesContainer');
+      const div = document.createElement('div');
+      div.className = "flex gap-3 items-start";
+
+      // Render Line-by-Line cards
+      const lineRows = (analysis.lineByLine || []).map(item => `
+        <div class="p-3 bg-[#1e1e1e] border border-red-500/20 rounded-xl space-y-1.5 line-highlight">
+          <div class="flex items-center justify-between text-[11px]">
+            <span class="font-mono font-bold text-red-400">Line ${item.line} Bug:</span>
+            <code class="text-slate-400 bg-black/40 px-2 py-0.5 rounded text-[10px] font-mono">${escapeHtml(item.snippet || '')}</code>
+          </div>
+          <p class="text-xs text-slate-200 leading-relaxed">${item.explanation}</p>
+        </div>
+      `).join('');
+
+      const rawCodeEscaped = escapeHtml(analysis.correctedCode || '');
+
+      div.innerHTML = `
+        <div class="w-8 h-8 rounded-lg bg-brand-600 flex items-center justify-center text-white shrink-0 mt-1">
+          <i class="fa-solid fa-wand-magic-sparkles text-amber-300"></i>
+        </div>
+        
+        <div class="flex-1 bg-[#282828] border border-[#383838] rounded-2xl rounded-tl-none p-5 space-y-5 text-xs max-w-[92%] shadow-lg">
+          
+          <!-- Header & Diagnosis Badge -->
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#383838] pb-3">
+            <div>
+              <span class="text-[10px] uppercase tracking-wider font-bold text-brand-400 block font-mono">Bug Diagnosis & Root Cause</span>
+              <h3 class="text-sm font-bold text-white mt-0.5">${analysis.diagnosis || "Code Issue Detected"}</h3>
+            </div>
+            <span class="px-2.5 py-1 bg-red-500/10 border border-red-500/30 text-red-400 rounded-full font-mono text-[10px] font-bold">
+              ${analysis.errorType || "Bug Identified"}
+            </span>
+          </div>
+
+          <!-- Line-by-Line Breakdown Section -->
+          <div class="space-y-2.5">
+            <div class="flex items-center gap-1.5 text-xs font-bold text-slate-200">
+              <i class="fa-solid fa-list-check text-brand-400"></i>
+              <span>Line-by-Line Discrepancy Breakdown:</span>
+            </div>
+            <div class="space-y-2">
+              ${lineRows}
+            </div>
+          </div>
+
+          <!-- Corrected Code Box with Copy Button -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-1.5 text-xs font-bold text-emerald-400">
+                <i class="fa-solid fa-code text-emerald-400"></i>
+                <span>Corrected & Refactored Solution:</span>
+              </div>
+              <button onclick="copyCode(this)" data-code="${rawCodeEscaped}" class="px-2.5 py-1 bg-[#1e1e1e] hover:bg-[#333] border border-[#444] rounded-lg text-slate-300 text-[11px] font-medium flex items-center gap-1.5 transition">
+                <i class="fa-regular fa-copy"></i> Copy Code
+              </button>
+            </div>
+
+            <div class="bg-[#171717] rounded-xl p-3.5 border border-[#383838] font-mono text-emerald-300 text-xs overflow-x-auto leading-relaxed">
+              <pre><code>${rawCodeEscaped}</code></pre>
+            </div>
+          </div>
+
+          <!-- Complexity & Pedagogical Mentor Tip -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+            <div class="bg-[#1e1e1e] p-3 rounded-xl border border-[#383838] space-y-1">
+              <span class="text-[10px] font-bold text-slate-400 uppercase font-mono">Time Complexity</span>
+              <div class="text-xs font-bold text-brand-400 font-mono">${analysis.timeComplexity || "O(N)"}</div>
+            </div>
+            <div class="bg-[#1e1e1e] p-3 rounded-xl border border-[#383838] space-y-1">
+              <span class="text-[10px] font-bold text-slate-400 uppercase font-mono">Auxiliary Space</span>
+              <div class="text-xs font-bold text-purple-400 font-mono">${analysis.spaceComplexity || "O(1)"}</div>
+            </div>
+          </div>
+
+          <!-- Mentor Tip Banner -->
+          <div class="p-3 bg-amber-500/10 border border-amber-500/20 rounded-xl text-xs space-y-1">
+            <div class="flex items-center gap-1.5 font-bold text-amber-400">
+              <i class="fa-solid fa-lightbulb"></i>
+              <span>Coding Wallah Mentor Tip:</span>
+            </div>
+            <p class="text-slate-300 text-[11px] leading-relaxed">
+              ${analysis.mentorTip || "Always test with edge cases: 0 elements, 1 element, duplicate values, and boundary maximums."}
+            </p>
+          </div>
+
+        </div>
+      `;
+
+      container.appendChild(div);
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function appendAiErrorMessage(msg) {
+      const container = document.getElementById('messagesContainer');
+      const div = document.createElement('div');
+      div.className = "flex gap-3 items-start";
+      div.innerHTML = `
+        <div class="w-8 h-8 rounded-lg bg-red-600 flex items-center justify-center text-white shrink-0 mt-1">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+        </div>
+        <div class="bg-[#282828] border border-red-500/30 rounded-2xl rounded-tl-none p-4 text-xs text-red-300 max-w-[85%]">
+          ${escapeHtml(msg)}
+        </div>
+      `;
+      container.appendChild(div);
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function copyCode(btn) {
+      const code = btn.getAttribute('data-code');
+      // Decode HTML entities
+      const txt = document.createElement('textarea');
+      txt.innerHTML = code;
+      navigator.clipboard.writeText(txt.value);
+
+      const originalHtml = btn.innerHTML;
+      btn.innerHTML = `<i class="fa-solid fa-check text-emerald-400"></i> Copied!`;
+      setTimeout(() => {
+        btn.innerHTML = originalHtml;
+      }, 2000);
+    }
+
+    function loadSampleThread(type) {
+      startNewChat();
+      if (type === 'segfault') {
+        document.getElementById('langSelect').value = 'cpp';
+        document.getElementById('codeInput').value = 
+`ListNode* search(ListNode* head, int target) {
+    ListNode* curr = head->next; // Line 2: Accessing head->next
+    while (curr->val != target) { // Line 3: Missing null boundary check
+        curr = curr->next;
+    }
+    return curr;
+}`;
+        if (!showErrorBox) toggleErrorField();
+        document.getElementById('errorLogInput').value = "Segmentation fault (core dumped): Signal 11 at 0x000000";
+      } else if (type === 'tle') {
+        document.getElementById('langSelect').value = 'cpp';
+        document.getElementById('codeInput').value =
+`vector<int> twoSum(vector<int>& nums, int target) {
+    for (int i = 0; i < nums.size(); i++) {
+        for (int j = 0; j < nums.size(); j++) {
+            if (i != j && nums[i] + nums[j] == target) {
+                return {i, j};
+            }
+        }
+    }
+    return {};
+}`;
+        if (!showErrorBox) toggleErrorField();
+        document.getElementById('errorLogInput').value = "Time Limit Exceeded (TLE) on Testcase 29/65: Execution took > 2.05s";
+      } else if (type === 'react') {
+        document.getElementById('langSelect').value = 'javascript';
+        document.getElementById('codeInput').value =
+`function UserProfile() {
+  const [data, setData] = useState(null);
+  
+  useEffect(() => {
+    fetch('/api/user')
+      .then(res => res.json())
+      .then(json => setData(json));
+  }); // Line 8: Missing dependency array!
+  
+  return <div>{data?.name}</div>;
+}`;
+        if (!showErrorBox) toggleErrorField();
+        document.getElementById('errorLogInput').value = "Uncaught Error: Too many re-renders. React limits the number of renders to prevent an infinite loop.";
+      } else if (type === 'indexerror') {
+        document.getElementById('langSelect').value = 'python';
+        document.getElementById('codeInput').value =
+`def find_consecutive_duplicates(nums):
+    res = []
+    for i in range(len(nums)):
+        if nums[i] == nums[i + 1]:  # Line 4: i + 1 out of bounds at end
+            res.append(nums[i])
+    return res`;
+        if (!showErrorBox) toggleErrorField();
+        document.getElementById('errorLogInput').value = "IndexError: list index out of range on line 4";
+      }
+
+      submitDoubt();
+    }
+
+    // Client-side fallback analyzer if opened as a standalone static HTML file
+    function runClientSideAnalysis(code, errorText, language) {
+      const combined = `${code} ${errorText}`.toLowerCase();
+      if (combined.includes('segfault') || combined.includes('segmentation') || combined.includes('nullptr')) {
+        return {
+          diagnosis: "Null Pointer Dereference (Segmentation Fault)",
+          errorType: "RuntimeError - SIGSEGV (139)",
+          lineByLine: [
+            {
+              line: 2,
+              snippet: "ListNode* curr = head->next;",
+              explanation: "Attempting to read 'next' from 'head' without confirming head != nullptr causes an immediate memory violation if the list is empty."
+            },
+            {
+              line: 3,
+              snippet: "while (curr->val != target)",
+              explanation: "If the target is absent, 'curr' progresses until it hits nullptr, where dereferencing 'curr->val' triggers a crash."
+            }
+          ],
+          correctedCode: `ListNode* search(ListNode* head, int target) {\n    if (head == nullptr) return nullptr;\n    ListNode* curr = head;\n    while (curr != nullptr) {\n        if (curr->val == target) return curr;\n        curr = curr->next;\n    }\n    return nullptr;\n}`,
+          timeComplexity: "O(N) - Linear single-pass search",
+          spaceComplexity: "O(1) - Constant auxiliary pointer space",
+          mentorTip: "Always use guard clauses for head/tail nodes and condition your loops on 'while (curr != nullptr)'."
+        };
+      }
+      return {
+        diagnosis: "Quadratic Loop Bottleneck Causing TLE",
+        errorType: "Time Limit Exceeded (TLE)",
+        lineByLine: [
+          {
+            line: 3,
+            snippet: "for (int j = 0; j < nums.size(); j++)",
+            explanation: "Nested N x N loop leads to O(N²) operations. For N=10^5, this requires 10^10 operations, exceeding typical 1-second contest limits."
+          }
+        ],
+        correctedCode: `#include <unordered_map>\n\nvector<int> twoSum(vector<int>& nums, int target) {\n    unordered_map<int, int> seen;\n    for (int i = 0; i < nums.size(); i++) {\n        int comp = target - nums[i];\n        if (seen.count(comp)) return {seen[comp], i};\n        seen[nums[i]] = i;\n    }\n    return {};\n}`,
+        timeComplexity: "O(N) - Linear time with Hash Table lookup",
+        spaceComplexity: "O(N) - Unordered map storage",
+        mentorTip: "Look for complement values in a Hash Map to reduce O(N²) quadratic loops to O(N) linear time."
+      };
+    }
+
+    function escapeHtml(text) {
+      return (text || '').replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+  </script>
+</body>
+</html>

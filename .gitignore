@@ -1,0 +1,16 @@
+# Dependencies & local environments
+node_modules/
+.env
+.env.local
+.env.*.local
+
+# Local deployment bundles & staging directories
+coding-wallah-production.zip
+coding-wallah-production/
+_site/
+.netlify/
+
+# OS & Editor files
+.DS_Store
+Thumbs.db
+*.log

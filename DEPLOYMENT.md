@@ -37,16 +37,26 @@ Updated across all pages to **Coding Wallah Skills** (`CODING WALLAH SKILLS`), w
 
 ---
 
-## 🌐 3. Steps to Deploy to Public Hosting (Zero Downtime)
+## 🔄 3. Auto-Deploy GitHub Commits to Your Live Netlify Website (Option A: Native Git Integration)
 
-### Option A: Netlify Drop (Fastest — 30 Seconds, No CLI Needed)
+Every commit pushed to GitHub (`main` or `master` branch) will automatically trigger Netlify to update your live website:
 
-1. Open **[app.netlify.com/drop](https://app.netlify.com/drop)** in your web browser.
-2. Sign up or log in (free).
-3. Drag and drop the `coding-wallah` folder (or upload `coding-wallah-production.zip`).
-4. Netlify will immediately deploy your site with a temporary live URL (e.g., `https://coding-wallah-skills.netlify.app`).
+1. Push your project files (`index.html`, `test-portal.html`, `auth.js`, `auth-ui.js`, `config.js`, `netlify.toml`, `.gitignore`) to your GitHub repository.
+2. Open your **currently hosted site** in the **[Netlify Dashboard](https://app.netlify.com/)**.
+3. Go to **Site configuration** → **Build & deploy** → **Continuous deployment** → click **Link repository** (or **Link site to Git**).
+4. Choose **GitHub**, authorize Netlify, and select your repository.
+5. Verify the build settings (these match [`netlify.toml`](./netlify.toml)):
+   * **Branch to deploy:** `main` (or `master`)
+   * **Base directory:** *(leave empty)*
+   * **Build command:** *(leave empty)*
+   * **Publish directory:** `.`
+6. Click **Save**. From now on, any commit pushed to GitHub automatically updates your live Netlify site within seconds!
 
-### Option B: Vercel (Fast Edge CDN)
+---
+
+## 🌐 4. Alternative Hosting Options
+
+### Option A: Vercel (Fast Edge CDN)
 
 1. Go to **[vercel.com](https://vercel.com/)** and sign in.
 2. Click **Add New Project** → Import your repository (or drag project).
